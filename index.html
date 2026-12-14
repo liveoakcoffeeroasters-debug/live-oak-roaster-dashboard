@@ -168,6 +168,27 @@
   li.flow-skipped .flownode{border-style:dashed}
   li.flow-current .flownode{box-shadow:0 0 0 3px var(--focus)}
 
+  /* Tuesday / Friday cold brew bottling */
+  #view-coldbrew{flex:1; display:flex; flex-direction:column}
+  .coldbrewbody{margin-top:clamp(56px,17vh,170px)}
+  .coldbrewtitle{
+    font-family:var(--serif); font-weight:500; color:var(--text);
+    font-size:clamp(2.55rem,7.2vw,4.15rem); line-height:1.14; letter-spacing:-.01em; margin:0;
+    max-width:12.5em;
+  }
+  .coldbrewactions{display:flex; gap:14px; flex-wrap:wrap; margin:48px 0 0}
+  .coldbrewactions button{
+    flex:1 1 180px; padding:24px 20px; border-radius:999px; cursor:pointer;
+    font-size:1.18rem; font-weight:650;
+  }
+  .btn-coldbrew-yes{border:none; background:var(--accent); color:var(--accent-text)}
+  .btn-coldbrew-yes:hover{filter:brightness(1.08)}
+  .btn-coldbrew-no{border:1px solid var(--border); background:transparent; color:var(--text)}
+  .btn-coldbrew-no:hover{background:var(--surface)}
+  .coldbrewflow{margin-top:42px; max-width:560px}
+  .coldbrewflow p{font-size:1.08rem}
+  .coldbrewreopen{align-self:flex-start; margin:2px 0 0 -4px; font-size:.86rem}
+
   /* Overlays */
   .overlay{position:fixed; inset:0; background:rgba(28,20,12,.5); display:flex; align-items:flex-end; justify-content:center; z-index:20}
   @media (min-width:560px){ .overlay{align-items:center; padding:20px} }
@@ -204,16 +225,52 @@
 <div class="wrap">
   <div class="topbar">
     <p class="dateline"><span id="dayline"></span><span class="greeting" id="greeting"></span></p>
-    <div class="topactions">
+    <div class="topactions" id="topactions">
       <button type="button" class="pillbtn" id="btn-dayflow">Day Flow</button>
       <button type="button" class="pillbtn" id="btn-fulllist">Full list</button>
     </div>
   </div>
-  <div class="dayswitch" role="group" aria-label="Choose roaster day">
+  <div class="dayswitch" id="dayswitch" role="group" aria-label="Choose roaster day">
     <button type="button" id="btn-mon" aria-pressed="false">Monday</button>
     <span class="sep" aria-hidden="true">·</span>
     <button type="button" id="btn-thu" aria-pressed="false">Thursday</button>
   </div>
+  <button type="button" class="textbtn coldbrewreopen hidden" id="btn-coldbrew-reopen">Bottle Coldbrew?</button>
+
+  <main id="view-coldbrew" class="hidden">
+    <section class="coldbrewbody" id="coldbrew-question" aria-live="polite">
+      <h1 class="coldbrewtitle" id="coldbrew-question-title" tabindex="-1">Bottle Coldbrew?</h1>
+      <div class="coldbrewactions">
+        <button type="button" class="btn-coldbrew-yes" id="btn-coldbrew-yes">Yes</button>
+        <button type="button" class="btn-coldbrew-no" id="btn-coldbrew-no">No</button>
+      </div>
+      <div class="smallrow">
+        <button type="button" data-coldbrew-continue>Continue to dashboard</button>
+      </div>
+    </section>
+
+    <section class="coldbrewbody hidden" id="coldbrew-yes" aria-live="polite">
+      <h1 class="coldbrewtitle" id="coldbrew-yes-title" tabindex="-1">Bottle Coldbrew</h1>
+      <ol class="flow coldbrewflow" aria-label="Cold brew bottling steps">
+        <li><span class="num" aria-hidden="true">1</span><p>Check batches started yesterday have brewed 18-24 hours.</p></li>
+        <li><span class="num" aria-hidden="true">2</span><p>Bottle the cold brew.</p></li>
+        <li><span class="num" aria-hidden="true">3</span><p>Label the bottles.</p></li>
+        <li><span class="num" aria-hidden="true">4</span><p>Store the bottles.</p></li>
+      </ol>
+      <div class="smallrow">
+        <button type="button" data-coldbrew-continue>Continue to dashboard</button>
+        <button type="button" data-coldbrew-change>Change answer</button>
+      </div>
+    </section>
+
+    <section class="coldbrewbody hidden" id="coldbrew-no" aria-live="polite">
+      <h1 class="coldbrewtitle" id="coldbrew-no-title" tabindex="-1">Have a nice day!</h1>
+      <div class="smallrow">
+        <button type="button" data-coldbrew-continue>Continue to dashboard</button>
+        <button type="button" data-coldbrew-change>Change answer</button>
+      </div>
+    </section>
+  </main>
 
   <main id="view-task">
     <section class="taskbody" aria-live="polite">
@@ -387,6 +444,7 @@ const TASKS = [
 const NAME_KEY = "liveoak_roaster_name";
 const NAME_SKIPPED_KEY = "liveoak_roaster_name_skipped";
 const PROGRESS_KEY = "liveoak_roaster_progress_v1";
+const COLDBREW_KEY = "liveoak_roaster_coldbrew_v1";
 function storeGet(key){ try { return window.localStorage.getItem(key); } catch(e){ return null; } }
 function storeSet(key, value){ try { window.localStorage.setItem(key, value); } catch(e){} }
 function storeRemove(key){ try { window.localStorage.removeItem(key); } catch(e){} }
@@ -426,6 +484,9 @@ let viewDate = defaultRoasterDate(today);   /* the Mon or Thu being shown */
 let currentIndex = 0;                        /* index into visibleTasks() */
 let showingList = false;
 let showingFlow = false;
+let showingColdbrew = false;
+let coldbrewState = "question"; /* "question" | "yes" | "no" */
+let coldbrewDismissed = false;  /* continued to dashboard this session */
 
 const CATEGORY_CLASS = {
   "Orders & roast planning": "cat-orders",
@@ -452,6 +513,41 @@ function setStatus(task, status){
   if (status === "open") delete p[key][String(task.id)];
   else p[key][String(task.id)] = status;
   saveProgress(p);
+}
+
+/* ---------- Tuesday / Friday cold brew bottling ---------- */
+function coldbrewForced(){
+  try {
+    return new URLSearchParams(window.location.search).get("coldbrew") === "1";
+  } catch(e){ return false; }
+}
+function isColdbrewDay(){
+  const dow = today.getDay(); /* Tuesday = 2, Friday = 5 */
+  return dow === 2 || dow === 5 || coldbrewForced();
+}
+function coldbrewAnswer(){
+  try {
+    const answers = JSON.parse(storeGet(COLDBREW_KEY) || "{}") || {};
+    const answer = answers[isoDate(today)];
+    return (answer === "yes" || answer === "no") ? answer : null;
+  } catch(e){ return null; }
+}
+function setColdbrewAnswer(answer){
+  let answers = {};
+  try { answers = JSON.parse(storeGet(COLDBREW_KEY) || "{}") || {}; } catch(e){}
+  answers[isoDate(today)] = answer;
+  storeSet(COLDBREW_KEY, JSON.stringify(answers));
+}
+function maybeShowColdbrew(){
+  if (!coldbrewDismissed && isColdbrewDay() && (coldbrewForced() || !coldbrewAnswer())){
+    showingColdbrew = true;
+    coldbrewState = "question";
+  }
+}
+function renderColdbrew(){
+  $("coldbrew-question").classList.toggle("hidden", coldbrewState !== "question");
+  $("coldbrew-yes").classList.toggle("hidden", coldbrewState !== "yes");
+  $("coldbrew-no").classList.toggle("hidden", coldbrewState !== "no");
 }
 
 /* ---------- rendering (textContent only for user/task text) ---------- */
@@ -657,10 +753,16 @@ function render(){
   renderGreeting();
   renderDay();
   renderProgress();
-  $("view-task").classList.toggle("hidden", showingList || showingFlow);
-  $("view-list").classList.toggle("hidden", !showingList);
-  $("view-flow").classList.toggle("hidden", !showingFlow);
-  if (showingFlow) renderFlow();
+  $("view-coldbrew").classList.toggle("hidden", !showingColdbrew);
+  $("topactions").classList.toggle("hidden", showingColdbrew);
+  $("dayswitch").classList.toggle("hidden", showingColdbrew);
+  $("btn-coldbrew-reopen").classList.toggle("hidden",
+    showingColdbrew || !isColdbrewDay() || !coldbrewAnswer());
+  $("view-task").classList.toggle("hidden", showingColdbrew || showingList || showingFlow);
+  $("view-list").classList.toggle("hidden", showingColdbrew || !showingList);
+  $("view-flow").classList.toggle("hidden", showingColdbrew || !showingFlow);
+  if (showingColdbrew) renderColdbrew();
+  else if (showingFlow) renderFlow();
   else if (showingList) renderList();
   else renderTask();
 }
@@ -715,6 +817,7 @@ function saveName(){
     storeSet(NAME_SKIPPED_KEY, "1");
   }
   closeName();
+  maybeShowColdbrew();
   render();
 }
 
@@ -783,6 +886,7 @@ $("btn-name-save").addEventListener("click", saveName);
 $("btn-name-skip").addEventListener("click", () => {
   if (!(storeGet(NAME_KEY) || "").trim()) storeSet(NAME_SKIPPED_KEY, "1");
   closeName();
+  maybeShowColdbrew();
   render();
 });
 $("name-input").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
@@ -793,11 +897,55 @@ document.addEventListener("keydown", e => {
   }
 });
 
+/* Cold brew bottling events */
+$("btn-coldbrew-yes").addEventListener("click", () => {
+  setColdbrewAnswer("yes");
+  coldbrewState = "yes";
+  render();
+  window.scrollTo({ top: 0 });
+  $("coldbrew-yes-title").focus();
+});
+$("btn-coldbrew-no").addEventListener("click", () => {
+  setColdbrewAnswer("no");
+  coldbrewState = "no";
+  render();
+  window.scrollTo({ top: 0 });
+  $("coldbrew-no-title").focus();
+});
+document.querySelectorAll("[data-coldbrew-continue]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    showingColdbrew = false;
+    coldbrewDismissed = true;
+    showingList = false;
+    showingFlow = false;
+    render();
+    window.scrollTo({ top: 0 });
+  });
+});
+document.querySelectorAll("[data-coldbrew-change]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    coldbrewState = "question";
+    render();
+    window.scrollTo({ top: 0 });
+    $("coldbrew-question-title").focus();
+  });
+});
+$("btn-coldbrew-reopen").addEventListener("click", () => {
+  showingColdbrew = true;
+  coldbrewState = "question";
+  render();
+  window.scrollTo({ top: 0 });
+  $("coldbrew-question-title").focus();
+});
+
 /* ---------- start ---------- */
 currentIndex = firstOpenIndex(visibleTasks());
-render();
 if (!(storeGet(NAME_KEY) || "").trim() && !storeGet(NAME_SKIPPED_KEY)){
-  openName();
+  render();
+  openName(); /* name first; the Tue/Fri question follows on save/skip */
+} else {
+  maybeShowColdbrew();
+  render();
 }
 </script>
 </body>

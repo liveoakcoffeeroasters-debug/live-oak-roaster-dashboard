@@ -15,6 +15,14 @@ a legend; tap a task to jump to it).
 - **Thursdays** show the 17 Monday/Thursday roaster tasks, including the
   roasted coffee and stickers cycle counts at the end of the calculator
   flow and ordering any stickers highlighted red.
+- **Tuesdays and Fridays** (cold brew bottling days — batches started
+  Monday / Thursday brew overnight, 18–24 hours) open with a big
+  "Bottle Coldbrew?" Yes / No screen. Yes shows the bottling flowchart;
+  No shows "Have a nice day!". Either way there is a small
+  "Continue to dashboard" link to the next roaster day, the answer is
+  remembered for that date on that device so it does not nag on every
+  open, and a small "Bottle Coldbrew?" link on the dashboard reopens the
+  question if the answer needs changing that day.
 - On other days it opens on the next roaster day and labels it. Monday /
   Thursday can also be switched manually with the small day switch under
   the date. The main screen is intentionally minimalist — date, Day Flow /
@@ -36,6 +44,7 @@ links themselves, which open in a new tab.
 - On first opening, the app asks "What's your name?" and greets the manager
   by name after that. Skipping is fine; the name can be changed any time
   with the "Change name" link at the bottom.
+- The Tuesday / Friday "Bottle Coldbrew?" answer is saved per date too.
 - Done / skipped marks are saved per date on that device/browser, so
   progress survives closing the page but is not shared between devices or
   people. "Reset this day" (in Full list) clears a day's marks.
