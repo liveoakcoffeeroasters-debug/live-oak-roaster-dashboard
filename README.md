@@ -12,7 +12,10 @@ a legend; tap a task to jump to it).
   ordering, timecards, and Deputy scheduling tasks.
 - **Thursdays** show the 16 Monday/Thursday roaster tasks.
 - On other days it opens on the next roaster day and labels it. Monday /
-  Thursday can also be switched manually at the top.
+  Thursday can also be switched manually with the small day switch under
+  the date. The main screen is intentionally minimalist — date, Day Flow /
+  Full list pills, task title, links, Help, and a big Done button — matching
+  the in-app dashboard.
 
 ## Running it
 
