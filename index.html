@@ -11,12 +11,22 @@
     --border:#e3d9cc; --accent:#7a3f16; --accent-text:#ffffff;
     --accent-soft:#f3e7d8; --done:#2e6b34; --skip:#8a6d1a;
     --focus:#1a5fb4; --radius:14px;
+    --cat-orders-bg:#fdeeda; --cat-orders-border:#b96a1b; --cat-orders-label:#7a3f16;
+    --cat-inventory-bg:#e3f1e1; --cat-inventory-border:#2e6b34; --cat-inventory-label:#1f4d24;
+    --cat-wholesale-bg:#ece4f7; --cat-wholesale-border:#6b4fa1; --cat-wholesale-label:#4a3373;
+    --cat-production-bg:#dff2f2; --cat-production-border:#1f7a7a; --cat-production-label:#145252;
+    --cat-team-bg:#fbe3e6; --cat-team-border:#b03a4b; --cat-team-label:#7c2434;
   }
   @media (prefers-color-scheme: dark){
     :root{
       --bg:#171310; --surface:#221c17; --text:#f2e9de; --muted:#b8a894;
       --border:#3d332a; --accent:#d99a5b; --accent-text:#241708;
       --accent-soft:#332619; --done:#7fc98a; --skip:#e0c06a; --focus:#8ab8ff;
+      --cat-orders-bg:#3a2812; --cat-orders-border:#d99a5b; --cat-orders-label:#f0c48f;
+      --cat-inventory-bg:#1e3320; --cat-inventory-border:#7fc98a; --cat-inventory-label:#a9dfb0;
+      --cat-wholesale-bg:#2c2340; --cat-wholesale-border:#b79ced; --cat-wholesale-label:#d3c2f5;
+      --cat-production-bg:#143232; --cat-production-border:#6fc7c7; --cat-production-label:#a5e3e3;
+      --cat-team-bg:#3a1e24; --cat-team-border:#e58a97; --cat-team-label:#f3b7bf;
     }
   }
   *{box-sizing:border-box}
@@ -80,6 +90,50 @@
   .togglebtn{border:1px solid var(--border); background:transparent; color:var(--text); border-radius:999px; padding:6px 12px; cursor:pointer; font-size:.88rem; white-space:nowrap}
   .listfooter{margin:22px 0 0; text-align:center}
   .resetbtn{border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:10px; padding:11px 18px; cursor:pointer; font-size:.95rem}
+  /* Day Flow */
+  .flowtitle{font-size:1.35rem; margin:22px 0 4px; font-weight:680}
+  .flowsub{color:var(--muted); margin:0; font-size:.95rem}
+  .legend{list-style:none; display:flex; flex-wrap:wrap; gap:8px 14px; margin:16px 0 4px; padding:0}
+  .legend li{display:flex; align-items:center; gap:7px; font-size:.88rem; color:var(--text)}
+  .swatch{width:16px; height:16px; border-radius:5px; border:2px solid; flex:none}
+  .cat-orders{--cat-bg:var(--cat-orders-bg); --cat-border:var(--cat-orders-border); --cat-label:var(--cat-orders-label)}
+  .cat-inventory{--cat-bg:var(--cat-inventory-bg); --cat-border:var(--cat-inventory-border); --cat-label:var(--cat-inventory-label)}
+  .cat-wholesale{--cat-bg:var(--cat-wholesale-bg); --cat-border:var(--cat-wholesale-border); --cat-label:var(--cat-wholesale-label)}
+  .cat-production{--cat-bg:var(--cat-production-bg); --cat-border:var(--cat-production-border); --cat-label:var(--cat-production-label)}
+  .cat-team{--cat-bg:var(--cat-team-bg); --cat-border:var(--cat-team-border); --cat-label:var(--cat-team-label)}
+  .swatch{background:var(--cat-bg); border-color:var(--cat-border)}
+  ol.dayflow{list-style:none; margin:18px 0 0; padding:0}
+  ol.dayflow li{position:relative; padding:0 0 26px}
+  ol.dayflow li:last-child{padding-bottom:4px}
+  ol.dayflow li:not(:last-child)::before{
+    content:""; position:absolute; left:50%; top:100%; margin-top:-24px; height:16px; width:2px;
+    background:var(--muted); transform:translateX(-50%);
+  }
+  ol.dayflow li:not(:last-child)::after{
+    content:""; position:absolute; left:50%; bottom:2px; width:0; height:0;
+    border-left:6px solid transparent; border-right:6px solid transparent;
+    border-top:8px solid var(--muted); transform:translateX(-50%);
+  }
+  .flownode{
+    display:flex; align-items:flex-start; gap:12px; width:100%; text-align:left; cursor:pointer;
+    background:var(--cat-bg); color:var(--text);
+    border:2px solid var(--cat-border); border-radius:var(--radius); padding:14px 16px;
+    font:inherit;
+  }
+  .flownode:hover{filter:brightness(1.03)}
+  .flownode .stepnum{
+    flex:none; width:30px; height:30px; border-radius:50%;
+    background:var(--surface); color:var(--cat-label); border:2px solid var(--cat-border);
+    font-weight:750; display:flex; align-items:center; justify-content:center; font-size:.92rem;
+  }
+  .flownode .nodebody{flex:1; min-width:0}
+  .flownode .nodetitle{display:block; font-weight:650; font-size:1.02rem; line-height:1.3}
+  .flownode .nodemeta{display:flex; flex-wrap:wrap; gap:6px 12px; margin-top:6px; font-size:.85rem}
+  .flownode .catlabel{color:var(--cat-label); font-weight:700}
+  .flownode .here{font-weight:750; color:var(--cat-label)}
+  li.flow-done .nodetitle{color:var(--muted); text-decoration:line-through}
+  li.flow-skipped .flownode{border-style:dashed}
+  li.flow-current .flownode{box-shadow:0 0 0 3px var(--focus)}
   /* Overlays */
   .overlay{
     position:fixed; inset:0; background:rgba(20,14,8,.55); display:flex;
@@ -163,6 +217,18 @@
     <div class="smallrow">
       <button type="button" id="btn-help">Help</button>
       <button type="button" id="btn-fulllist">Full list</button>
+      <button type="button" id="btn-dayflow">Day Flow</button>
+    </div>
+  </main>
+
+  <main id="view-flow" class="hidden">
+    <h2 class="flowtitle" id="flow-title" tabindex="-1">Day Flow</h2>
+    <p class="flowsub" id="flow-sub"></p>
+    <ul class="legend" id="flow-legend" aria-label="Category colors"></ul>
+    <ol class="dayflow" id="dayflow-list" aria-label="Day flow: tasks in order"></ol>
+    <div class="smallrow">
+      <button type="button" id="btn-backfromflow">Back to one task at a time</button>
+      <button type="button" id="btn-fulllist-fromflow">Full list</button>
     </div>
   </main>
 
@@ -173,6 +239,7 @@
     </div>
     <div class="smallrow">
       <button type="button" id="btn-backtotask">Back to one task at a time</button>
+      <button type="button" id="btn-dayflow-fromlist">Day Flow</button>
     </div>
   </main>
 
@@ -340,6 +407,16 @@ const today = startOfDay(new Date());
 let viewDate = defaultRoasterDate(today);   /* the Mon or Thu being shown */
 let currentIndex = 0;                        /* index into visibleTasks() */
 let showingList = false;
+let showingFlow = false;
+
+const CATEGORY_CLASS = {
+  "Orders & roast planning": "cat-orders",
+  "Inventory & ordering": "cat-inventory",
+  "Wholesale & customers": "cat-wholesale",
+  "Production": "cat-production",
+  "Team & admin": "cat-team"
+};
+function categoryClass(category){ return CATEGORY_CLASS[category] || "cat-orders"; }
 
 function isMondayView(){ return viewDate.getDay() === 1; }
 function visibleTasks(){
@@ -473,13 +550,98 @@ function renderList(){
     list.appendChild(li);
   });
 }
+function renderFlow(){
+  const tasks = visibleTasks();
+  $("flow-sub").textContent =
+    prettyDate(viewDate) + " — " + tasks.length + " tasks, in order. Tap a task to jump to it.";
+
+  /* Legend: only categories present today, in first-appearance order. */
+  const legend = $("flow-legend");
+  legend.replaceChildren();
+  const seen = [];
+  tasks.forEach(t => { if (!seen.includes(t.category)) seen.push(t.category); });
+  seen.forEach(category => {
+    const li = document.createElement("li");
+    li.className = categoryClass(category);
+    const sw = document.createElement("span");
+    sw.className = "swatch";
+    sw.setAttribute("aria-hidden", "true");
+    const label = document.createElement("span");
+    label.textContent = category;
+    li.appendChild(sw);
+    li.appendChild(label);
+    legend.appendChild(li);
+  });
+
+  const list = $("dayflow-list");
+  list.replaceChildren();
+  tasks.forEach((task, idx) => {
+    const status = statusOf(task);
+    const statusLabel = status === "open" ? "To do" : status === "done" ? "Done" : "Skipped";
+    const li = document.createElement("li");
+    li.className = "flow-" + status + (idx === currentIndex ? " flow-current" : "");
+
+    const node = document.createElement("button");
+    node.type = "button";
+    node.className = "flownode " + categoryClass(task.category);
+    node.setAttribute("aria-label",
+      "Go to task " + (idx + 1) + " of " + tasks.length + ": " + task.title +
+      ", " + task.category + ", " + statusLabel +
+      (idx === currentIndex ? ", current task" : ""));
+    if (idx === currentIndex) node.setAttribute("aria-current", "step");
+    node.addEventListener("click", () => {
+      currentIndex = idx;
+      showingFlow = false;
+      showingList = false;
+      render();
+      window.scrollTo({ top: 0 });
+    });
+
+    const num = document.createElement("span");
+    num.className = "stepnum";
+    num.textContent = String(idx + 1);
+    num.setAttribute("aria-hidden", "true");
+
+    const body = document.createElement("span");
+    body.className = "nodebody";
+    const title = document.createElement("span");
+    title.className = "nodetitle";
+    title.textContent = task.title;
+    const meta = document.createElement("span");
+    meta.className = "nodemeta";
+    const cat = document.createElement("span");
+    cat.className = "catlabel";
+    cat.textContent = task.category;
+    const st = document.createElement("span");
+    st.className = "status " + status;
+    st.textContent = statusLabel;
+    meta.appendChild(cat);
+    meta.appendChild(st);
+    if (idx === currentIndex){
+      const here = document.createElement("span");
+      here.className = "here";
+      here.textContent = "You are here";
+      meta.appendChild(here);
+    }
+    body.appendChild(title);
+    body.appendChild(meta);
+
+    node.appendChild(num);
+    node.appendChild(body);
+    li.appendChild(node);
+    list.appendChild(li);
+  });
+}
 function render(){
   renderGreeting();
   renderDay();
   renderProgress();
-  $("view-task").classList.toggle("hidden", showingList);
+  $("view-task").classList.toggle("hidden", showingList || showingFlow);
   $("view-list").classList.toggle("hidden", !showingList);
-  if (showingList) renderList(); else renderTask();
+  $("view-flow").classList.toggle("hidden", !showingFlow);
+  if (showingFlow) renderFlow();
+  else if (showingList) renderList();
+  else renderTask();
 }
 
 /* ---------- help ---------- */
@@ -563,8 +725,22 @@ $("btn-next").addEventListener("click", () => { currentIndex += 1; render(); });
 $("btn-help").addEventListener("click", openHelp);
 $("btn-help-close").addEventListener("click", closeHelp);
 $("help-overlay").addEventListener("click", e => { if (e.target === e.currentTarget) closeHelp(); });
-$("btn-fulllist").addEventListener("click", () => { showingList = true; render(); window.scrollTo({ top: 0 }); });
-$("btn-backtotask").addEventListener("click", () => { showingList = false; render(); window.scrollTo({ top: 0 }); });
+function showFlow(){
+  showingFlow = true;
+  showingList = false;
+  render();
+  window.scrollTo({ top: 0 });
+  $("flow-title").focus();
+}
+$("btn-fulllist").addEventListener("click", () => { showingList = true; showingFlow = false; render(); window.scrollTo({ top: 0 }); });
+$("btn-fulllist-fromflow").addEventListener("click", () => { showingList = true; showingFlow = false; render(); window.scrollTo({ top: 0 }); });
+$("btn-dayflow").addEventListener("click", showFlow);
+$("btn-dayflow-fromlist").addEventListener("click", showFlow);
+$("btn-backfromflow").addEventListener("click", () => {
+  showingFlow = false; showingList = false; render(); window.scrollTo({ top: 0 });
+  $("btn-dayflow").focus();
+});
+$("btn-backtotask").addEventListener("click", () => { showingList = false; showingFlow = false; render(); window.scrollTo({ top: 0 }); });
 $("btn-reset").addEventListener("click", () => {
   if (!window.confirm("Reset " + prettyDate(viewDate) + "? Done and skipped marks for this day will be cleared.")) return;
   const p = loadProgress();

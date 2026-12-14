@@ -2,9 +2,11 @@
 
 A clean, minimalist dashboard that walks the roaster manager through the
 Monday / Thursday tasks, one task at a time: just the task title and any
-necessary links, with a **Help** button that opens a step-by-step flowchart
-and a **Full list** button showing a progress bar and all
-outstanding / completed / skipped tasks.
+necessary links, with a **Help** button that opens a step-by-step flowchart,
+a **Full list** button showing a progress bar and all
+outstanding / completed / skipped tasks, and a **Day Flow** button showing a
+color-coded flowchart of the day's tasks in order (colored by category, with
+a legend; tap a task to jump to it).
 
 - **Mondays** show all 24 tasks, including the Monday-only inventory,
   ordering, timecards, and Deputy scheduling tasks.
