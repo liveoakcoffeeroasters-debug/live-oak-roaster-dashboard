@@ -1,0 +1,48 @@
+# Live Oak — Roaster Manager Dashboard
+
+A clean, minimalist dashboard that walks the roaster manager through the
+Monday / Thursday tasks, one task at a time: just the task title and any
+necessary links, with a **Help** button that opens a step-by-step flowchart
+and a **Full list** button showing a progress bar and all
+outstanding / completed / skipped tasks.
+
+- **Mondays** show all 24 tasks, including the Monday-only inventory,
+  ordering, timecards, and Deputy scheduling tasks.
+- **Thursdays** show the 16 Monday/Thursday roaster tasks.
+- On other days it opens on the next roaster day and labels it. Monday /
+  Thursday can also be switched manually at the top.
+
+## Running it
+
+`index.html` is a single self-contained file (inline CSS/JS, no external
+dependencies), suitable for GitHub Pages: publish this folder and open
+`index.html`. It also works opened directly from disk.
+
+## Name and progress storage
+
+Everything is stored **locally in the browser only** (`localStorage`) —
+there is no server, no analytics, and no external calls except the task
+links themselves, which open in a new tab.
+
+- On first opening, the app asks "What's your name?" and greets the manager
+  by name after that. Skipping is fine; the name can be changed any time
+  with the "Change name" link at the bottom.
+- Done / skipped marks are saved per date on that device/browser, so
+  progress survives closing the page but is not shared between devices or
+  people. "Reset this day" (in Full list) clears a day's marks.
+
+## Updating tasks
+
+Tasks live in the `TASKS` array near the top of the `<script>` in
+`index.html`. Each task has:
+
+- `id` — stable number (progress is keyed by it; don't reuse ids)
+- `title`, `category`
+- `schedule` — `"mon_thu"` (Monday and Thursday) or `"monday"` (Monday only)
+- `links` — necessary links shown on the task screen, e.g.
+  `[{label:"Quick order form", url:"https://…"}]` (use `[]` for none)
+- `helpSteps` — one step per line (`\n`-separated); shown as the numbered
+  flowchart behind the Help button
+
+Keep tasks in walkthrough order in the array — that is the order the
+manager is walked through them.

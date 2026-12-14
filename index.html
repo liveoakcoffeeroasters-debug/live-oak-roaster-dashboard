@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roaster Manager Dashboard — Live Oak</title>
+<meta name="description" content="A clean, one-task-at-a-time dashboard that walks the Live Oak roaster manager through Monday and Thursday tasks.">
+<style>
+  :root{
+    --bg:#faf7f2; --surface:#ffffff; --text:#211a14; --muted:#6b5f52;
+    --border:#e3d9cc; --accent:#7a3f16; --accent-text:#ffffff;
+    --accent-soft:#f3e7d8; --done:#2e6b34; --skip:#8a6d1a;
+    --focus:#1a5fb4; --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#171310; --surface:#221c17; --text:#f2e9de; --muted:#b8a894;
+      --border:#3d332a; --accent:#d99a5b; --accent-text:#241708;
+      --accent-soft:#332619; --done:#7fc98a; --skip:#e0c06a; --focus:#8ab8ff;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.45; min-height:100vh;
+  }
+  :focus-visible{outline:3px solid var(--focus); outline-offset:2px; border-radius:6px}
+  .wrap{max-width:640px; margin:0 auto; padding:20px 18px 48px}
+  header{display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap}
+  .brand{font-size:.82rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0}
+  h1{font-size:1.35rem; margin:4px 0 0; font-weight:650}
+  .dayline{color:var(--muted); margin:6px 0 0; font-size:.95rem}
+  .daytoggle{display:flex; gap:6px; margin:16px 0 0}
+  .daytoggle button{
+    flex:1; padding:9px 10px; border:1px solid var(--border); background:var(--surface);
+    color:var(--text); border-radius:999px; font-size:.95rem; cursor:pointer;
+  }
+  .daytoggle button[aria-pressed="true"]{background:var(--accent); color:var(--accent-text); border-color:var(--accent); font-weight:650}
+  .progresswrap{margin:18px 0 0}
+  .progressmeta{display:flex; justify-content:space-between; font-size:.88rem; color:var(--muted); margin-bottom:6px}
+  .progressbar{height:8px; background:var(--accent-soft); border-radius:999px; overflow:hidden}
+  .progressbar > div{height:100%; width:0; background:var(--accent); border-radius:999px; transition:width .25s ease}
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:28px 22px; margin:20px 0 0; text-align:center;
+  }
+  .stepcount{font-size:.85rem; color:var(--muted); margin:0 0 10px}
+  .tasktitle{font-size:1.55rem; line-height:1.25; margin:0; font-weight:680}
+  .links{display:flex; flex-direction:column; gap:10px; margin:22px auto 0; max-width:420px}
+  .links a{
+    display:block; padding:12px 16px; border:1px solid var(--accent); color:var(--accent);
+    border-radius:10px; text-decoration:none; font-weight:600; background:transparent;
+  }
+  @media (prefers-color-scheme: dark){ .links a{color:var(--accent)} }
+  .links a:hover{background:var(--accent-soft)}
+  .actions{display:flex; gap:10px; margin:24px auto 0; max-width:420px}
+  .actions button{flex:1; padding:14px 12px; font-size:1rem; border-radius:10px; cursor:pointer}
+  .btn-done{background:var(--accent); color:var(--accent-text); border:1px solid var(--accent); font-weight:700}
+  .btn-skip{background:transparent; color:var(--text); border:1px solid var(--border)}
+  .smallrow{display:flex; justify-content:center; gap:10px; margin:18px 0 0; flex-wrap:wrap}
+  .smallrow button, .linklike{
+    background:none; border:none; color:var(--muted); font-size:.92rem; cursor:pointer;
+    padding:8px 10px; text-decoration:underline; text-underline-offset:3px;
+  }
+  .smallrow button:hover, .linklike:hover{color:var(--text)}
+  .navrow{display:flex; justify-content:space-between; margin:14px auto 0; max-width:420px}
+  .navrow button{background:none;border:none;color:var(--muted);cursor:pointer;padding:8px;font-size:.92rem}
+  .navrow button:disabled{opacity:.35; cursor:default}
+  /* Full list */
+  .grouptitle{font-size:.85rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:26px 0 8px}
+  ul.tasklist{list-style:none; margin:0; padding:0; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden}
+  ul.tasklist li{display:flex; align-items:center; gap:10px; padding:12px 14px; border-top:1px solid var(--border)}
+  ul.tasklist li:first-child{border-top:none}
+  .taskjump{flex:1; text-align:left; background:none; border:none; color:var(--text); font-size:1rem; cursor:pointer; padding:4px 2px}
+  li.is-done .taskjump{color:var(--muted); text-decoration:line-through}
+  .status{font-size:.8rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap}
+  .status.done{color:var(--done)} .status.skipped{color:var(--skip)} .status.open{color:var(--muted); font-weight:500}
+  .togglebtn{border:1px solid var(--border); background:transparent; color:var(--text); border-radius:999px; padding:6px 12px; cursor:pointer; font-size:.88rem; white-space:nowrap}
+  .listfooter{margin:22px 0 0; text-align:center}
+  .resetbtn{border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:10px; padding:11px 18px; cursor:pointer; font-size:.95rem}
+  /* Overlays */
+  .overlay{
+    position:fixed; inset:0; background:rgba(20,14,8,.55); display:flex;
+    align-items:flex-end; justify-content:center; padding:0; z-index:20;
+  }
+  @media (min-width:560px){ .overlay{align-items:center; padding:20px} }
+  .sheet{
+    background:var(--surface); color:var(--text); width:100%; max-width:560px; max-height:88vh;
+    overflow:auto; border-radius:18px 18px 0 0; padding:24px 22px 28px;
+  }
+  @media (min-width:560px){ .sheet{border-radius:18px} }
+  .sheet h2{margin:0 0 6px; font-size:1.25rem}
+  .sheet .sub{color:var(--muted); margin:0 0 16px}
+  .flow{list-style:none; margin:18px 0 0; padding:0}
+  .flow li{position:relative; padding:0 0 22px 46px}
+  .flow li:last-child{padding-bottom:4px}
+  .flow .num{
+    position:absolute; left:0; top:0; width:30px; height:30px; border-radius:50%;
+    background:var(--accent); color:var(--accent-text); font-weight:700;
+    display:flex; align-items:center; justify-content:center; font-size:.92rem;
+  }
+  .flow li:not(:last-child)::before{
+    content:""; position:absolute; left:14px; top:34px; bottom:2px; width:2px; background:var(--border);
+  }
+  .flow li:not(:last-child)::after{
+    content:""; position:absolute; left:10px; bottom:-2px; width:0; height:0;
+    border-left:5px solid transparent; border-right:5px solid transparent; border-top:7px solid var(--border);
+  }
+  .flow p{margin:4px 0 0}
+  .sheet .closebtn{
+    width:100%; margin:22px 0 0; padding:13px; border-radius:10px; cursor:pointer;
+    background:var(--accent); color:var(--accent-text); border:1px solid var(--accent);
+    font-size:1rem; font-weight:700;
+  }
+  label.fieldlabel{display:block; font-weight:600; margin:14px 0 6px}
+  input[type="text"]{
+    width:100%; padding:13px 14px; font-size:1.05rem; border:1px solid var(--border);
+    border-radius:10px; background:var(--bg); color:var(--text);
+  }
+  .nameactions{display:flex; gap:10px; margin:18px 0 0}
+  .nameactions button{flex:1; padding:13px; border-radius:10px; font-size:1rem; cursor:pointer}
+  .hidden{display:none !important}
+  footer{margin:34px 0 0; text-align:center; color:var(--muted); font-size:.88rem}
+  .done-message{font-size:1.3rem; font-weight:680; margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <p class="brand">Live Oak Coffee Roasters</p>
+      <h1 id="greeting">Roaster Manager</h1>
+      <p class="dayline" id="dayline"></p>
+    </div>
+  </header>
+
+  <div class="daytoggle" role="group" aria-label="Choose roaster day">
+    <button type="button" id="btn-mon" aria-pressed="false">Monday</button>
+    <button type="button" id="btn-thu" aria-pressed="false">Thursday</button>
+  </div>
+
+  <div class="progresswrap" aria-label="Progress">
+    <div class="progressmeta"><span id="progress-label">0 of 0 done</span><span id="progress-pct">0%</span></div>
+    <div class="progressbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressbar"><div id="progress-fill"></div></div>
+  </div>
+
+  <main id="view-task">
+    <section class="card" aria-live="polite">
+      <p class="stepcount" id="stepcount"></p>
+      <h2 class="tasktitle" id="tasktitle"></h2>
+      <div class="links" id="tasklinks"></div>
+      <div class="actions" id="taskactions">
+        <button type="button" class="btn-skip" id="btn-skip">Skip</button>
+        <button type="button" class="btn-done" id="btn-done">Done</button>
+      </div>
+      <div class="navrow">
+        <button type="button" id="btn-prev">&larr; Previous</button>
+        <button type="button" id="btn-next">Next &rarr;</button>
+      </div>
+    </section>
+    <div class="smallrow">
+      <button type="button" id="btn-help">Help</button>
+      <button type="button" id="btn-fulllist">Full list</button>
+    </div>
+  </main>
+
+  <main id="view-list" class="hidden">
+    <div id="listgroups"></div>
+    <div class="listfooter">
+      <button type="button" class="resetbtn" id="btn-reset">Reset this day</button>
+    </div>
+    <div class="smallrow">
+      <button type="button" id="btn-backtotask">Back to one task at a time</button>
+    </div>
+  </main>
+
+  <footer>
+    <button type="button" class="linklike" id="btn-changename">Change name</button>
+  </footer>
+</div>
+
+<!-- Help sheet -->
+<div class="overlay hidden" id="help-overlay">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <h2 id="help-title">Help</h2>
+    <p class="sub">Step by step</p>
+    <ol class="flow" id="help-flow"></ol>
+    <button type="button" class="closebtn" id="btn-help-close">Back to task</button>
+  </div>
+</div>
+
+<!-- Name sheet -->
+<div class="overlay hidden" id="name-overlay">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="name-title">
+    <h2 id="name-title">What&rsquo;s your name?</h2>
+    <p class="sub">So the dashboard can greet you properly. It stays on this device only.</p>
+    <label class="fieldlabel" for="name-input">Your name</label>
+    <input type="text" id="name-input" autocomplete="name" maxlength="60" placeholder="e.g. Alex">
+    <div class="nameactions">
+      <button type="button" class="btn-skip" id="btn-name-skip">Skip for now</button>
+      <button type="button" class="btn-done" id="btn-name-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   TASKS — edit here to update the dashboard.
+   schedule: "mon_thu" = Monday and Thursday, "monday" = Monday only.
+   links: necessary links shown on the task screen (may be empty).
+   helpSteps: one step per line; shown as a flowchart from Help.
+   ============================================================ */
+const TASKS = [
+  { id:23, category:"Orders & roast planning", schedule:"mon_thu",
+    title:"Print shop and online orders",
+    links:[{label:"ShipStation — awaiting shipment", url:"https://ship11.shipstation.com/orders/awaiting-shipment"}],
+    helpSteps:"Print the shop orders from the \"Print Job\" email\nIn ShipStation, print all awaiting-shipment (waiting shipment) orders\nKeep the printouts handy to double-check the roaster needs calculator" },
+  { id:1, category:"Orders & roast planning", schedule:"mon_thu",
+    title:"Refresh the roaster needs calculator",
+    links:[{label:"Roaster needs calculator", url:"https://docs.google.com/spreadsheets/d/1-6OXwu1vy1Sj1ziir7y38bY2EZdaCy8LG7e236cTYeU/edit?gid=1399210303#gid=1399210303"}],
+    helpSteps:"Open the roaster needs calculator\nClick the Refresh button in the top right corner\nWait for it to pull in the data from the recent shop order emails\nDo not enter the online orders yet — they go in manually after the refresh, or the refresh will overwrite them" },
+  { id:2, category:"Orders & roast planning", schedule:"mon_thu",
+    title:"Manually input the online orders into the calculator",
+    links:[{label:"Roaster needs calculator", url:"https://docs.google.com/spreadsheets/d/1-6OXwu1vy1Sj1ziir7y38bY2EZdaCy8LG7e236cTYeU/edit?gid=1399210303#gid=1399210303"}],
+    helpSteps:"Make sure the calculator refresh is finished first — online orders entered before the refresh will be overwritten\nOpen the roaster needs calculator\nFrom the printed ShipStation orders, manually input each online order item individually\nKeep going item by item — entering the items individually is what builds up to the totals per item\nDo not refresh again — refreshing will overwrite the online orders you entered" },
+  { id:24, category:"Orders & roast planning", schedule:"mon_thu",
+    title:"Sanity check the roaster needs calculator",
+    links:[{label:"Roaster needs calculator", url:"https://docs.google.com/spreadsheets/d/1-6OXwu1vy1Sj1ziir7y38bY2EZdaCy8LG7e236cTYeU/edit?gid=1399210303#gid=1399210303"}],
+    helpSteps:"Do the sanity check: compare the calculator numbers and totals against the printed shop orders\nCompare them against the printed online orders\nIf something is off, manually adjust the calculator\nCheck the totals again once you have made any adjustments\nDo not refresh again — refreshing will overwrite the online orders you entered" },
+  { id:3, category:"Orders & roast planning", schedule:"mon_thu",
+    title:"Process the Midtown shop order",
+    links:[{label:"Quick order form", url:"https://liveoakcoffeeroasters.com/quick-order-form/"}],
+    helpSteps:"Open today's \"Live Oak Orders\" email — Midtown is \"Midland Live Oak\" in the summary\nIf the summary shows no order for Midtown, message the shop manager directly to confirm there are actually no coffee needs for that shop before moving on\nDownload the Midland Live Oak CSV attachment\nLog in as Midtown (account and password are saved on the manager Chrome account)\nClick \"Quick order form\"\nUpload the CSV for Midtown, then click \"upload to cart\"\nGo through checkout: select Midtown as the pickup location and use the saved ACH as the payment method\nYou are done when you reach the order submitted page\nThen rinse and repeat for the next shop" },
+  { id:4, category:"Orders & roast planning", schedule:"mon_thu",
+    title:"Process the Valley shop order",
+    links:[{label:"Quick order form", url:"https://liveoakcoffeeroasters.com/quick-order-form/"}],
+    helpSteps:"Open today's \"Live Oak Orders\" email — Valley is \"Saginaw Live Oak\" in the summary\nIf the summary shows no order for Valley, message the shop manager directly to confirm there are actually no coffee needs for that shop before moving on\nDownload the Saginaw Live Oak CSV attachment\nLog in as Valley (account and password are saved on the manager Chrome account)\nClick \"Quick order form\"\nUpload the CSV for Valley, then click \"upload to cart\"\nGo through checkout: select Valley as the pickup location and use the saved ACH as the payment method\nYou are done when you reach the order submitted page\nThen rinse and repeat for the next shop" },
+  { id:5, category:"Orders & roast planning", schedule:"mon_thu",
+    title:"Process the Uptown shop order",
+    links:[{label:"Quick order form", url:"https://liveoakcoffeeroasters.com/quick-order-form/"}],
+    helpSteps:"Open today's \"Live Oak Orders\" email — Uptown is \"Bay City Live Oak\" in the summary\nIf the summary shows no order for Uptown, message the shop manager directly to confirm there are actually no coffee needs for that shop before moving on\nDownload the Bay City Live Oak CSV attachment\nLog in as Uptown (account and password are saved on the manager Chrome account)\nClick \"Quick order form\"\nUpload the CSV for Uptown, then click \"upload to cart\"\nGo through checkout: select Uptown as the pickup location and use the saved ACH as the payment method\nYou are done when you reach the order submitted page\nThen rinse and repeat for the next shop" },
+  { id:6, category:"Orders & roast planning", schedule:"mon_thu",
+    title:"Process the Eastside shop order",
+    links:[{label:"Quick order form", url:"https://liveoakcoffeeroasters.com/quick-order-form/"}],
+    helpSteps:"Open today's \"Live Oak Orders\" email — Eastside is \"Midland Eastside\" in the summary\nIf the summary shows no order for Eastside, message the shop manager directly to confirm there are actually no coffee needs for that shop before moving on\nDownload the Midland Eastside CSV attachment\nLog in as Eastside (account and password are saved on the manager Chrome account)\nClick \"Quick order form\"\nUpload the CSV for Eastside, then click \"upload to cart\"\nGo through checkout: select Eastside as the pickup location and use the saved ACH as the payment method\nYou are done when you reach the order submitted page\nThen rinse and repeat for the next shop" },
+  { id:7, category:"Orders & roast planning", schedule:"mon_thu",
+    title:"Process the Freeland shop order",
+    links:[{label:"Quick order form", url:"https://liveoakcoffeeroasters.com/quick-order-form/"}],
+    helpSteps:"Open today's \"Live Oak Orders\" email — Freeland is \"Freeland Live Oak\" in the summary\nIf the summary shows no order for Freeland, message the shop manager directly to confirm there are actually no coffee needs for that shop before moving on\nDownload the Freeland Live Oak CSV attachment\nLog in as Freeland (account and password are saved on the manager Chrome account)\nClick \"Quick order form\"\nUpload the CSV for Freeland, then click \"upload to cart\"\nGo through checkout: select Freeland as the pickup location and use the saved ACH as the payment method\nYou are done when you reach the order submitted page\nThen rinse and repeat for the next shop" },
+  { id:8, category:"Orders & roast planning", schedule:"mon_thu",
+    title:"Process the Center shop order",
+    links:[{label:"Quick order form", url:"https://liveoakcoffeeroasters.com/quick-order-form/"}],
+    helpSteps:"Open today's \"Live Oak Orders\" email — Center is \"Center Live Oak\" in the summary\nIf the summary shows no order for Center, message the shop manager directly to confirm there are actually no coffee needs for that shop before moving on\nDownload the Center Live Oak CSV attachment\nLog in as Center (account and password are saved on the manager Chrome account)\nClick \"Quick order form\"\nUpload the CSV for Center, then click \"upload to cart\"\nGo through checkout: select Center as the pickup location and use the saved ACH as the payment method\nYou are done when you reach the order submitted page\nThen rinse and repeat for the next shop" },
+  { id:9, category:"Inventory & ordering", schedule:"monday",
+    title:"Check roasted coffee inventory", links:[],
+    helpSteps:"Count the roasted coffee you have on hand\nNote anything that is low or out\nWrite down what needs to be ordered\nKeep the list handy for the ordering task" },
+  { id:10, category:"Inventory & ordering", schedule:"monday",
+    title:"Check tea inventory", links:[],
+    helpSteps:"Count the tea you have on hand\nNote anything that is low or out\nWrite down what needs to be ordered\nKeep the list handy for the ordering task" },
+  { id:11, category:"Inventory & ordering", schedule:"monday",
+    title:"Check stickers inventory", links:[],
+    helpSteps:"Count the stickers you have on hand\nNote anything that is low or out\nWrite down what needs to be ordered\nKeep the list handy for the ordering task" },
+  { id:12, category:"Inventory & ordering", schedule:"monday",
+    title:"Check bag inventory", links:[],
+    helpSteps:"Count the bags you have on hand\nNote anything that is low or out\nWrite down what needs to be ordered\nKeep the list handy for the ordering task" },
+  { id:13, category:"Inventory & ordering", schedule:"monday",
+    title:"Order what's needed", links:[],
+    helpSteps:"Look at your inventory notes from today\nOrder each item that is low or out\nCheck each order went through\nNote anything that still needs ordering" },
+  { id:14, category:"Inventory & ordering", schedule:"monday",
+    title:"Order green coffee when needed", links:[],
+    helpSteps:"Check how much green coffee is on hand\nDecide what is needed for upcoming roasts\nPlace the order if anything is needed\nCheck the order went through" },
+  { id:15, category:"Wholesale & customers", schedule:"mon_thu",
+    title:"Reply to wholesaler emails", links:[],
+    helpSteps:"Open the inbox\nRead each wholesaler email\nReply to each one\nNote anything that needs follow-up" },
+  { id:16, category:"Wholesale & customers", schedule:"mon_thu",
+    title:"Reply to new wholesaler emails", links:[],
+    helpSteps:"Open the inbox and find new wholesaler inquiries\nRead what each person is asking for\nReply to each one with the next steps\nNote anyone to follow up with" },
+  { id:17, category:"Wholesale & customers", schedule:"mon_thu",
+    title:"Send order-ready-for-pickup emails", links:[],
+    helpSteps:"Check which orders are ready for pickup\nEmail each customer that their order is ready\nDouble-check the name and order before sending" },
+  { id:18, category:"Production", schedule:"mon_thu",
+    title:"Start cold brew batches", links:[],
+    helpSteps:"Check which cold brew batches are needed\nSet up each batch following the usual recipe\nStart the batches steeping\nLabel each batch with what it is and today's date" },
+  { id:19, category:"Production", schedule:"mon_thu",
+    title:"Bottle cold brew batches", links:[],
+    helpSteps:"Check which batches are ready to bottle\nBottle each ready batch\nLabel the bottles\nPut the bottles away where they belong" },
+  { id:20, category:"Team & admin", schedule:"monday",
+    title:"Approve roaster team timecards", links:[],
+    helpSteps:"Open the roaster team timecards\nReview each team member's time\nFollow up on anything missing or unclear\nApprove the timecards" },
+  { id:21, category:"Team & admin", schedule:"monday",
+    title:"Schedule the roaster team on Deputy", links:[],
+    helpSteps:"Open Deputy\nCheck who is available\nSchedule the roaster team, covering the Monday and Thursday roaster days\nCheck the schedule for gaps\nPublish the schedule" },
+  { id:22, category:"Team & admin", schedule:"mon_thu",
+    title:"Send the weekly update to the director team", links:[],
+    helpSteps:"Gather the week's updates from the roastery\nWrite the update for the director team\nRead it over once\nSend it" }
+];
+
+/* ---------- storage (this device only) ---------- */
+const NAME_KEY = "liveoak_roaster_name";
+const NAME_SKIPPED_KEY = "liveoak_roaster_name_skipped";
+const PROGRESS_KEY = "liveoak_roaster_progress_v1";
+function storeGet(key){ try { return window.localStorage.getItem(key); } catch(e){ return null; } }
+function storeSet(key, value){ try { window.localStorage.setItem(key, value); } catch(e){} }
+function storeRemove(key){ try { window.localStorage.removeItem(key); } catch(e){} }
+function loadProgress(){
+  try { return JSON.parse(storeGet(PROGRESS_KEY) || "{}") || {}; } catch(e){ return {}; }
+}
+function saveProgress(p){ storeSet(PROGRESS_KEY, JSON.stringify(p)); }
+
+/* ---------- dates ---------- */
+function startOfDay(d){ const x = new Date(d); x.setHours(0,0,0,0); return x; }
+function addDays(d, n){ const x = startOfDay(d); x.setDate(x.getDate() + n); return x; }
+function isoDate(d){
+  const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,"0"), day = String(d.getDate()).padStart(2,"0");
+  return y + "-" + m + "-" + day;
+}
+function prettyDate(d){
+  return d.toLocaleDateString(undefined, { weekday:"long", month:"long", day:"numeric", year:"numeric" });
+}
+/* Monday of the week containing d (weeks start Monday here). */
+function mondayOf(d){
+  const x = startOfDay(d);
+  const dow = x.getDay();               /* 0 Sun … 6 Sat */
+  const diff = (dow === 0) ? -6 : (1 - dow);
+  return addDays(x, diff);
+}
+/* Default roaster day: today if Mon/Thu, otherwise the next Mon/Thu. */
+function defaultRoasterDate(today){
+  const dow = today.getDay();
+  if (dow === 1 || dow === 4) return startOfDay(today);
+  if (dow === 2 || dow === 3) return addDays(mondayOf(today), 3);      /* this Thursday */
+  return addDays(mondayOf(today), 7);                                   /* Fri/Sat/Sun → next Monday */
+}
+
+/* ---------- state ---------- */
+const today = startOfDay(new Date());
+let viewDate = defaultRoasterDate(today);   /* the Mon or Thu being shown */
+let currentIndex = 0;                        /* index into visibleTasks() */
+let showingList = false;
+
+function isMondayView(){ return viewDate.getDay() === 1; }
+function visibleTasks(){
+  return TASKS.filter(t => isMondayView() ? true : t.schedule === "mon_thu");
+}
+function statusOf(task){
+  const p = loadProgress();
+  const day = p[isoDate(viewDate)] || {};
+  return day[String(task.id)] || "open";
+}
+function setStatus(task, status){
+  const p = loadProgress();
+  const key = isoDate(viewDate);
+  if (!p[key]) p[key] = {};
+  if (status === "open") delete p[key][String(task.id)];
+  else p[key][String(task.id)] = status;
+  saveProgress(p);
+}
+
+/* ---------- rendering (textContent only for user/task text) ---------- */
+const $ = id => document.getElementById(id);
+
+function renderGreeting(){
+  const name = (storeGet(NAME_KEY) || "").trim();
+  $("greeting").textContent = name ? ("Hi, " + name) : "Roaster Manager";
+}
+function renderDay(){
+  const label = prettyDate(viewDate);
+  $("dayline").textContent =
+    isoDate(viewDate) === isoDate(today) ? label + " — roaster day" :
+    viewDate > today ? label + " — next roaster day" :
+    label;
+  $("btn-mon").setAttribute("aria-pressed", isMondayView() ? "true" : "false");
+  $("btn-thu").setAttribute("aria-pressed", isMondayView() ? "false" : "true");
+}
+function renderProgress(){
+  const tasks = visibleTasks();
+  const done = tasks.filter(t => statusOf(t) === "done").length;
+  const skipped = tasks.filter(t => statusOf(t) === "skipped").length;
+  const pct = tasks.length ? Math.round(done / tasks.length * 100) : 0;
+  $("progress-label").textContent =
+    done + " of " + tasks.length + " done" + (skipped ? " · " + skipped + " skipped" : "");
+  $("progress-pct").textContent = pct + "%";
+  $("progress-fill").style.width = pct + "%";
+  $("progressbar").setAttribute("aria-valuenow", String(pct));
+}
+function firstOpenIndex(tasks){
+  const i = tasks.findIndex(t => statusOf(t) === "open");
+  return i === -1 ? tasks.length - 1 : i;
+}
+function renderTask(){
+  const tasks = visibleTasks();
+  if (currentIndex < 0) currentIndex = 0;
+  if (currentIndex > tasks.length - 1) currentIndex = tasks.length - 1;
+  const task = tasks[currentIndex];
+  const status = statusOf(task);
+  const allHandled = tasks.every(t => statusOf(t) !== "open");
+
+  $("stepcount").textContent =
+    "Task " + (currentIndex + 1) + " of " + tasks.length +
+    (status === "done" ? " · Done" : status === "skipped" ? " · Skipped" : "");
+  $("tasktitle").textContent = allHandled && status !== "open" && currentIndex === tasks.length - 1
+    ? task.title : task.title;
+
+  const linksBox = $("tasklinks");
+  linksBox.replaceChildren();
+  (task.links || []).forEach(link => {
+    const a = document.createElement("a");
+    a.href = link.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = link.label;
+    linksBox.appendChild(a);
+  });
+
+  $("btn-done").textContent = status === "done" ? "Done ✓" : "Done";
+  $("btn-skip").textContent = status === "skipped" ? "Skipped" : "Skip";
+  $("btn-prev").disabled = currentIndex === 0;
+  $("btn-next").disabled = currentIndex === tasks.length - 1;
+}
+function renderList(){
+  const tasks = visibleTasks();
+  const box = $("listgroups");
+  box.replaceChildren();
+  let lastCategory = null, list = null;
+  tasks.forEach((task, idx) => {
+    if (task.category !== lastCategory){
+      lastCategory = task.category;
+      const h = document.createElement("h2");
+      h.className = "grouptitle";
+      h.textContent = task.category;
+      box.appendChild(h);
+      list = document.createElement("ul");
+      list.className = "tasklist";
+      box.appendChild(list);
+    }
+    const status = statusOf(task);
+    const li = document.createElement("li");
+    if (status === "done") li.className = "is-done";
+
+    const jump = document.createElement("button");
+    jump.type = "button";
+    jump.className = "taskjump";
+    jump.textContent = task.title;
+    jump.setAttribute("aria-label", "Go to task: " + task.title);
+    jump.addEventListener("click", () => {
+      currentIndex = idx;
+      showingList = false;
+      render();
+      window.scrollTo({ top: 0 });
+    });
+
+    const st = document.createElement("span");
+    st.className = "status " + status;
+    st.textContent = status === "open" ? "To do" : status;
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "togglebtn";
+    toggle.textContent = status === "done" ? "Reopen" : "Mark done";
+    toggle.setAttribute("aria-label",
+      (status === "done" ? "Reopen task: " : "Mark done: ") + task.title);
+    toggle.addEventListener("click", () => {
+      setStatus(task, status === "done" ? "open" : "done");
+      render();
+    });
+
+    li.appendChild(jump);
+    li.appendChild(st);
+    li.appendChild(toggle);
+    list.appendChild(li);
+  });
+}
+function render(){
+  renderGreeting();
+  renderDay();
+  renderProgress();
+  $("view-task").classList.toggle("hidden", showingList);
+  $("view-list").classList.toggle("hidden", !showingList);
+  if (showingList) renderList(); else renderTask();
+}
+
+/* ---------- help ---------- */
+let lastFocus = null;
+function openHelp(){
+  const task = visibleTasks()[currentIndex];
+  $("help-title").textContent = task.title;
+  const flow = $("help-flow");
+  flow.replaceChildren();
+  String(task.helpSteps || "").split("\n").map(s => s.trim()).filter(Boolean)
+    .forEach((step, i) => {
+      const li = document.createElement("li");
+      const num = document.createElement("span");
+      num.className = "num";
+      num.textContent = String(i + 1);
+      num.setAttribute("aria-hidden", "true");
+      const p = document.createElement("p");
+      p.textContent = step;
+      li.appendChild(num);
+      li.appendChild(p);
+      flow.appendChild(li);
+    });
+  lastFocus = document.activeElement;
+  $("help-overlay").classList.remove("hidden");
+  $("btn-help-close").focus();
+}
+function closeHelp(){
+  $("help-overlay").classList.add("hidden");
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+
+/* ---------- name ---------- */
+function openName(){
+  $("name-input").value = (storeGet(NAME_KEY) || "").trim();
+  lastFocus = document.activeElement;
+  $("name-overlay").classList.remove("hidden");
+  $("name-input").focus();
+}
+function closeName(){
+  $("name-overlay").classList.add("hidden");
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+function saveName(){
+  const name = $("name-input").value.trim().slice(0, 60);
+  if (name){
+    storeSet(NAME_KEY, name);
+    storeRemove(NAME_SKIPPED_KEY);
+  } else {
+    storeRemove(NAME_KEY);
+    storeSet(NAME_SKIPPED_KEY, "1");
+  }
+  closeName();
+  render();
+}
+
+/* ---------- events ---------- */
+function advance(){
+  const tasks = visibleTasks();
+  const next = tasks.findIndex((t, i) => i > currentIndex && statusOf(t) === "open");
+  if (next !== -1) currentIndex = next;
+  else {
+    const anyOpen = tasks.findIndex(t => statusOf(t) === "open");
+    if (anyOpen !== -1) currentIndex = anyOpen;
+    else if (currentIndex < tasks.length - 1) currentIndex += 1;
+  }
+}
+$("btn-done").addEventListener("click", () => {
+  const task = visibleTasks()[currentIndex];
+  setStatus(task, statusOf(task) === "done" ? "open" : "done");
+  if (statusOf(task) === "done") advance();
+  render();
+});
+$("btn-skip").addEventListener("click", () => {
+  const task = visibleTasks()[currentIndex];
+  setStatus(task, statusOf(task) === "skipped" ? "open" : "skipped");
+  if (statusOf(task) === "skipped") advance();
+  render();
+});
+$("btn-prev").addEventListener("click", () => { currentIndex -= 1; render(); });
+$("btn-next").addEventListener("click", () => { currentIndex += 1; render(); });
+$("btn-help").addEventListener("click", openHelp);
+$("btn-help-close").addEventListener("click", closeHelp);
+$("help-overlay").addEventListener("click", e => { if (e.target === e.currentTarget) closeHelp(); });
+$("btn-fulllist").addEventListener("click", () => { showingList = true; render(); window.scrollTo({ top: 0 }); });
+$("btn-backtotask").addEventListener("click", () => { showingList = false; render(); window.scrollTo({ top: 0 }); });
+$("btn-reset").addEventListener("click", () => {
+  if (!window.confirm("Reset " + prettyDate(viewDate) + "? Done and skipped marks for this day will be cleared.")) return;
+  const p = loadProgress();
+  delete p[isoDate(viewDate)];
+  saveProgress(p);
+  currentIndex = 0;
+  render();
+});
+function switchDay(which){
+  const monday = mondayOf(viewDate);
+  viewDate = which === "mon" ? monday : addDays(monday, 3);
+  currentIndex = firstOpenIndex(visibleTasks());
+  render();
+}
+$("btn-mon").addEventListener("click", () => switchDay("mon"));
+$("btn-thu").addEventListener("click", () => switchDay("thu"));
+$("btn-changename").addEventListener("click", openName);
+$("btn-name-save").addEventListener("click", saveName);
+$("btn-name-skip").addEventListener("click", () => {
+  if (!(storeGet(NAME_KEY) || "").trim()) storeSet(NAME_SKIPPED_KEY, "1");
+  closeName();
+  render();
+});
+$("name-input").addEventListener("keydown", e => { if (e.key === "Enter") saveName(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape"){
+    if (!$("help-overlay").classList.contains("hidden")) closeHelp();
+    else if (!$("name-overlay").classList.contains("hidden")) closeName();
+  }
+});
+
+/* ---------- start ---------- */
+currentIndex = firstOpenIndex(visibleTasks());
+render();
+if (!(storeGet(NAME_KEY) || "").trim() && !storeGet(NAME_SKIPPED_KEY)){
+  openName();
+}
+</script>
+</body>
+</html>
