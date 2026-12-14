@@ -8,9 +8,12 @@ outstanding / completed / skipped tasks, and a **Day Flow** button showing a
 color-coded flowchart of the day's tasks in order (colored by category, with
 a legend; tap a task to jump to it).
 
-- **Mondays** show all 24 tasks, including the Monday-only inventory,
-  ordering, timecards, and Deputy scheduling tasks.
-- **Thursdays** show the 16 Monday/Thursday roaster tasks.
+- **Mondays** show all 25 tasks, including the Monday-only tea and green
+  coffee inventories (after the shop orders), bag inventory, ordering,
+  timecards, and Deputy scheduling tasks.
+- **Thursdays** show the 19 Monday/Thursday roaster tasks, including the
+  roasted coffee and stickers cycle counts at the end of the calculator
+  flow and ordering any stickers highlighted red.
 - On other days it opens on the next roaster day and labels it. Monday /
   Thursday can also be switched manually with the small day switch under
   the date. The main screen is intentionally minimalist — date, Day Flow /
