@@ -235,7 +235,7 @@
     <span class="sep" aria-hidden="true">·</span>
     <button type="button" id="btn-thu" aria-pressed="false">Thursday</button>
   </div>
-  <button type="button" class="textbtn coldbrewreopen hidden" id="btn-coldbrew-reopen">Bottle Coldbrew?</button>
+  <button type="button" class="textbtn coldbrewreopen hidden" id="btn-coldbrew-reopen">Bottle cold brew today</button>
 
   <main id="view-coldbrew" class="hidden">
     <section class="coldbrewbody" id="coldbrew-question" aria-live="polite">
@@ -769,8 +769,7 @@ function render(){
   $("view-coldbrew").classList.toggle("hidden", !showingColdbrew);
   $("topactions").classList.toggle("hidden", showingColdbrew);
   $("dayswitch").classList.toggle("hidden", showingColdbrew);
-  $("btn-coldbrew-reopen").classList.toggle("hidden",
-    showingColdbrew || !isColdbrewDay() || !coldbrewAnswer());
+  $("btn-coldbrew-reopen").classList.toggle("hidden", showingColdbrew);
   $("view-task").classList.toggle("hidden", showingColdbrew || showingList || showingFlow);
   $("view-list").classList.toggle("hidden", showingColdbrew || !showingList);
   $("view-flow").classList.toggle("hidden", showingColdbrew || !showingFlow);
